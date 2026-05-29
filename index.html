@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Beyblade Evolution Arena</title>
+    <style>
+        :root {
+            --bg-space: #070913;
+            --neon-cyan: #00f0ff;
+            --neon-red: #ff3131;
+            --neon-gold: #ffb700;
+            --neon-green: #39ff14;
+            --panel-bg: rgba(18, 22, 39, 0.85);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-space);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .phone-frame {
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            background: radial-gradient(circle at center, #11162d 0%, #060812 100%);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #1f2747;
+        }
+
+        /* Top HUD Bar */
+        .hud-header {
+            padding: 15px;
+            background: linear-gradient(180deg, rgba(0,240,255,0.15) 0%, rgba(0,0,0,0) 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1f2747;
+            z-index: 10;
+        }
+
+        .rank-badge {
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 8px var(--neon-cyan);
+        }
+
+        .xp-container {
+            text-align: right;
+            width: 50%;
+        }
+
+        .xp-text {
+            font-size: 0.75rem;
+            color: #8fa0b5;
+            margin-bottom: 3px;
+        }
+
+        .xp-bar-bg {
+            height: 6px;
+            background: #090c15;
+            border-radius: 3px;
+            overflow: hidden;
+            border: 1px solid #232c52;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            width: 10%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+            transition: width 0.4s ease;
+        }
+
+        /* Screen View Engine Panels */
+        .view-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* WORKSHOP SCREEN VIEW */
+        #workshop-view {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 15px;
+            height: 100%;
+        }
+
+        .preview-pod {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .avatar-glow-ring {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin-bottom: 15px;
+        }
+
+        .blade-graphic {
+            width: 90%;
+            height: 90%;
+            border-radius: 50%;
+            border: 8px dashed #fff;
+            animation: spin-loop 3s linear infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            color: #fff;
+            text-shadow: 0 2px 5px #000;
+        }
+
+        @keyframes spin-loop {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Level Unlocks Deck Scroll */
+        .deck-title {
+            font-size: 0.85rem;
+            color: #8fa0b5;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .blade-selector-deck {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding: 5px 0 15px 0;
+        }
+
+        .blade-selector-deck::-webkit-scrollbar { height: 0px; }
+
+        .blade-card {
+            min-width: 110px;
+            height: 130px;
+            background: var(--panel-bg);
+            border: 2px solid #232c52;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .blade-card.active {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+            background: rgba(0, 240, 255, 0.05);
+        }
+
+        .blade-card.locked {
+            opacity: 0.4;
+            background: #0c0e17;
+        }
+
+        .lock-icon {
+            font-size: 1.2rem;
+            margin-top: 15px;
+        }
+
+        .card-name {
+            font-size: 0.8rem;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .card-lvl {
+            font-size: 0.65rem;
+            background: #232c52;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #cfd8e3;
+        }
+
+        /* Master Play Command Footer */
+        .launch-dock {
+            padding: 10px 0;
+        }
+
+        .rip-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(90deg, var(--neon-red) 0%, #ff6b6b 100%);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 49, 49, 0.4);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* BATTLE STADIUM SCREEN VIEW */
+        #stadium-view {
+            display: none;
+            background: radial-gradient(circle at center, #0e1224 0%, #05060b 100%);
+            height: 100%;
+            position: relative;
+        }
+
+        .stadium-canvas-container {
+            width: 100%;
+            height: 60%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 1px solid #1f2747;
+        }
+
+        #battle-arena {
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle at center, #1b223c 0%, #0d101d 80%, #05060b 100%);
+            border-radius: 50%;
+            border: 6px double #3b4875;
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 0 20px rgba(0, 240, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Spinning Simulation Physics Nodes */
+        .physics-blade {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.5rem;
+            font-weight: bold;
+            transition: transform 0.05s linear;
+            box-shadow: 0 0 15px rgba(255,255,255,0.3);
+        }
+
+        .physics-blade::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #fff;
+            border-radius: 50%;
+        }
+
+        /* Direct Mobile Keypad Panel Layout */
+        .controller-deck {
+            height: 40%;
+            background: rgba(11, 14, 26, 0.95);
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr;
+            align-items: center;
+            padding: 15px;
+            gap: 10px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 130px;
+            height: 130px;
+            margin: 0 auto;
+        }
+
+        .pad-btn {
+            background: #192038;
+            border: 1px solid #2d385e;
+            color: #fff;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .pad-btn:active { background: var(--neon-cyan); color: #000; box-shadow: 0 0 10px var(--neon-cyan); }
+        .btn-up { grid-column: 2; grid-row: 1; }
+        .btn-left { grid-column: 1; grid-row: 2; }
+        .btn-right { grid-column: 3; grid-row: 2; }
+        .btn-down { grid-column: 2; grid-row: 3; }
+
+        .center-dash {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .stamina-hud {
+            width: 100%;
+            background: rgba(0,0,0,0.4);
+            padding: 6px;
+            border-radius: 6px;
+            border: 1px solid #1f2747;
+        }
+
+        .hud-lbl { font-size: 0.6rem; color: #8fa0b5; margin-bottom: 2px; text-transform: uppercase;}
+        .hud-bar-fill { height: 4px; background: var(--neon-cyan); width: 100%; transition: width 0.1s linear; }
+
+        .quit-btn {
+            padding: 8px 16px;
+            background: #232c52;
+            border: none;
+            color: #cfd8e3;
+            font-size: 0.75rem;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        /* Spark Effect Layer */
+        .spark-burst {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: yellow;
+            border-radius: 50%;
+            box-shadow: 0 0 20px 5px orange, 0 0 40px 10px red;
+            pointer-events: none;
+            display: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone-frame">
+    
+    <!-- Global Progression Status Header -->
+    <div class="hud-header">
+        <div class="rank-badge" id="hud-level-text">BLADER LEVEL 1</div>
+        <div class="xp-container">
+            <div class="xp-text">NEXT UNLOCK XP: <span id="hud-xp-val">0</span>/100</div>
+            <div class="xp-bar-bg"><div class="xp-bar-fill" id="hud-xp-bar"></div></div>
+        </div>
+    </div>
+
+    <div class="view-panel">
+        
+        <!-- MODULE A: GARAGE WORKSHOP DESIGN WINDOW -->
+        <div id="workshop-view">
+            <div class="preview-pod">
+                <div class="deck-title">Active Combination Preview</div>
+                <div class="avatar-glow-ring" id="active-ring-node" style="border: 4px solid var(--neon-cyan); box-shadow: 0 0 20px rgba(0,240,255,0.3);">
+                    <div class="blade-graphic" id="active-graphic-node" style="border-color: var(--neon-cyan);">Pegasus</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="deck-title">Level Progression Unlocks (No Paywalls)</div>
+                <div class="blade-selector-deck" id="deck-slider">
+                    <!-- Dynamic injection loop items -->
+                </div>
+            </div>
+
+            <div class="launch-dock">
+                <button class="rip-btn" onclick="engageBattleSequence()">LET IT RIP!</button>
+            </div>
+        </div>
+
+        <!-- MODULE B: PHYSICS SIMULATOR ARENA WINDOW -->
+        <div id="stadium-view">
+            <div class="stadium-canvas-container">
+                <div id="battle-arena">
+                    <!-- Sparks node overlay -->
+                    <div class="spark-burst" id="spark-node"></div>
+                    <!-- Player disk representation -->
+                    <div class="physics-blade" id="player-disk"></div>
+                    <!-- Computer node disk representation -->
+                    <div class="physics-blade" id="cpu-disk" style="background: radial-gradient(circle, #fff, var(--neon-red)); border: 4px dashed var(--neon-red);"></div>
+                </div>
+            </div>
+
+            <!-- Handheld Mobile Tactile Keyboard Console -->
+            <div class="controller-deck">
+                <div class="dpad-cluster">
+                    <button class="pad-btn btn-up" ontouchstart="movePlayer('up')" mousedown="movePlayer('up')">▲</button>
+                    <button class="pad-btn btn-left" ontouchstart="movePlayer('left')" mousedown="movePlayer('left')">◀</button>
+                    <button class="pad-btn btn-right" ontouchstart="movePlayer('right')" mousedown="movePlayer('right')">▶</button>
+                    <button class="pad-btn btn-down" ontouchstart="movePlayer('down')" mousedown="movePlayer('down')">▼</button>
+                </div>
+
+                <div class="center-dash">
+                    <div class="stamina-hud">
+                        <div class="hud-lbl">YOUR STAMINA</div>
+                        <div class="hud-bar-fill" id="hp-bar-player"></div>
+                    </div>
+                    <div class="stamina-hud">
+                        <div class="hud-lbl">CPU STAMINA</div>
+                        <div class="hud-bar-fill" id="hp-bar-cpu" style="background: var(--neon-red)"></div>
+                    </div>
+                    <button class="quit-btn" onclick="abortBattleSequence()">FORFEIT</button>
+                </div>
+                
+                <div style="font-size: 0.75rem; color: #8fa0b5; text-align: center; line-height: 1.3;">
+                    MASH KEYPAD TO SMASH ENEMY!
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // System Local Architecture Parameters
+    let gameState = {
+        level: 1,
+        xp: 0,
+        activeBladeIndex: 0
+    };
+
+    const bladeRegistry = [
+        { name: 'Storm Pegasus', reqLvl: 1, color: '#00f0ff', speed: 4, mass: 1 },
+        { name: 'Rock Leone', reqLvl: 2, color: '#39ff14', speed: 3, mass: 1.4 },
+        { name: 'Lightning L-Drago', reqLvl: 3, color: '#ff3131', speed: 5, mass: 1.1 },
+        { name: 'Phantom Orion', reqLvl: 4, color: '#ffb700', speed: 3.5, mass: 1.6 }
+    ];
+
+    // Physics Loop Variables
+    let battleInterval = null;
+    let playerPos = { x: 80, y: 140, vx: 0, vy: 0, hp: 100 };
+    let cpuPos = { x: 220, y: 140, vx: 0, vy: 0, hp: 100 };
+    const arenaRadius = 160; 
+    const centerPoint = 160;
+    const diskRadius = 22;
+
+    // View Engine Handles
+    const deckSlider = document.getElementById('deck-slider');
+    const hudLevelText = document.getElementById('hud-level-text');
+    const hudXpVal = document.getElementById('hud-xp-val');
+    const hudXpBar = document.getElementById('hud-xp-bar');
+    const activeRingNode = document.getElementById('active-ring-node');
+    const activeGraphicNode = document.getElementById('active-graphic-node');
+
+    const workshopView = document.getElementById('workshop-view');
+    const stadiumView = document.getElementById('stadium-view');
+    
+    const playerDisk = document.getElementById('player-disk');
+    const cpuDisk = document.getElementById('cpu-disk');
+    const hpBarPlayer = document.getElementById('hp-bar-player');
+    const hpBarCpu = document.getElementById('hp-bar-cpu');
+    const sparkNode = document.getElementById('spark-node');
+
+    // Render Garage Layout View
+    function buildGarageInventoryDeck() {
+        deckSlider.innerHTML = '';
+        bladeRegistry.forEach((blade, index) => {
+            const isLocked = gameState.level < blade.reqLvl;
+            const isActive = gameState.activeBladeIndex === index;
+            
+            const card = document.createElement('div');
+            card.className = `blade-card ${isLocked ? 'locked' : ''} ${isActive ? 'active' : ''}`;
+            
+            if (!isLocked) {
+                card.onclick = () => selectBlade(index);
+                card.innerHTML = `
+                    <div class="card-lvl">LVL ${blade.reqLvl}</div>
+                    <div class="card-name" style="color: ${blade.color}">${blade.name.split(' ')[1]}</div>
+                    <div style="width:24px; height:24px; border-radius:50%; border:2px dashed ${blade.color}"></div>
+                `;
+            } else {
+                card.innerHTML = `
+                    <div class="lock-icon">🔒</div>
+                    <div class="card-name" style="color:#526175">${blade.name.split(' ')[1]}</div>
+                    <div class="card-lvl">REQ LVL ${blade.reqLvl}</div>
+                `;
+            }
+            deckSlider.appendChild(card);
+        });
+
+        // Sync Global Text Metrics
+        hudLevelText.textContent = `BLADER LEVEL ${gameState.level}`;
+        hudXpVal.textContent = gameState.xp;
+        hudXpBar.style.width = `${gameState.xp}%`;
+
+        // Configure Live Avatar Node
+        const selected = bladeRegistry[gameState.activeBladeIndex];
+        activeRingNode.style.borderColor = selected.color;
+        activeRingNode.style.boxShadow = `0 0 20px ${selected.color}60`;
+        activeGraphicNode.style.borderColor = selected.color;
+        activeGraphicNode.style.color = selected.color;
+        activeGraphicNode.textContent = selected.name;
+    }
+
+    function selectBlade(idx) {
+        gameState.activeBladeIndex = idx;
+        buildGarageInventoryDeck();
+    }
+
+    // Interactive Engine Route Handlers
+    function engageBattleSequence() {
+        workshopView.style.display = 'none';
+        stadiumView.style.display = 'grid';
+        
+        // Reset Physics State Positions
+        playerPos = { x: 70, y: 140, vx: 1, vy: -1, hp: 100 };
+        cpuPos = { x: 210, y: 140, vx: -1, vy: 1, hp: 100 };
+        
+        // Match active configurations
+        const currentBlade = bladeRegistry[gameState.activeBladeIndex];
+        playerDisk.style.background = `radial-gradient(circle, #fff, ${currentBlade.color})`;
+        playerDisk.style.border = `4px dashed ${currentBlade.color}`;
+        playerDisk.textContent = currentBlade.name.split(' ')[1][0];
+
+        // Boot Physics Loop
+        battleInterval = setInterval(processArenaPhysicsFrame, 30);
+    }
+
+    function abortBattleSequence() {
+        clearInterval(battleInterval);
+        stadiumView.style.display = 'none';
+        workshopView.style.display = 'flex';
+        buildGarageInventoryDeck();
+    }
+
+    // Directional Keypad Impulses
+    window.movePlayer = function(direction) {
+        const factor = bladeRegistry[gameState.activeBladeIndex].speed * 1.5;
+        if (direction === 'up') playerPos.vy -= factor;
+        if (direction === 'down') playerPos.vy += factor;
+        if (direction === 'left') playerPos.vx -= factor;
+        if (direction === 'right') playerPos.vx += factor;
+    };
+
+    // Physics Engine Processing Loop
+    function processArenaPhysicsFrame() {
+        const activeConfig = bladeRegistry[gameState.activeBladeIndex];
+
+        // 1. Friction Degradation & Speed Limits
+        playerPos.vx *= 0.98; playerPos.vy *= 0.98;
+        cpuPos.vx *= 0.98; cpuPos.vy *= 0.98;
+
+        // 2. Automated AI Path Vector Pull
+        let dxCpu = playerPos.x - cpuPos.x;
+        let dyCpu = playerPos.y - cpuPos.y;
+        let distCpu = Math.sqrt(dxCpu * dxCpu + dyCpu * dyCpu);
+        if (distCpu > 0) {
+            cpuPos.vx += (dxCpu / distCpu) * 0.3;
+            cpuPos.vy += (dyCpu / distCpu) * 0.3;
+        }
+
+        // 3. Apply Vector Velocity Transforms
+        playerPos.x += playerPos.vx; playerPos.y += playerPos.vy;
+        cpuPos.x += cpuPos.vx; cpuPos.y += cpuPos.vy;
+
+        // 4. Gravity Slope Towards Bowl Center
+        let pDistFromCenter = Math.sqrt((playerPos.x-centerPoint)**2 + (playerPos.y-centerPoint)**2);
+        if (pDistFromCenter > 10) {
+            playerPos.vx -= ((playerPos.x - centerPoint) / pDistFromCenter) * 0.15;
+            playerPos.vy -= ((playerPos.y - centerPoint) / pDistFromCenter) * 0.15;
+        }
+        let cDistFromCenter = Math.sqrt((cpuPos.x-centerPoint)**2 + (cpuPos.y-centerPoint)**2);
+        if (cDistFromCenter > 10) {
+            cpuPos.vx -= ((cpuPos.x - centerPoint) / cDistFromCenter) * 0.15;
+            cpuPos.vy -= ((cpuPos.y - centerPoint) / cDistFromCenter) * 0.15;
+        }
+
+        // 5. Dish Outer Boundary Enforcement
+        [playerPos, cpuPos].forEach(p => {
+            let dx = p.x - centerPoint;
+            let dy = p.y - centerPoint;
+            let dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist > (arenaRadius - diskRadius)) {
+                let overlap = dist - (arenaRadius - diskRadius);
+                p.x -= (dx / dist) * overlap;
+                p.y -= (dy / dist) * overlap;
+                p.vx *= -0.6; p.vy *= -0.6; // Bounce loss
+                p.hp -= 0.5; // Wall scrape damage
+            }
+        });
+
+        // 6. Contact Collision Resolution
+        let dx = cpuPos.x - playerPos.x;
+        let dy = cpuPos.y - playerPos.y;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+        let minDist = diskRadius * 2;
+
+        if (distance < minDist) {
+            // Push calculation vectors apart
+            let overlap = minDist - distance;
+            let pushX = (dx / distance) * overlap * 0.5;
+            let pushY = (dy / distance) * overlap * 0.5;
+
+            playerPos.x -= pushX; playerPos.y -= pushY;
+            cpuPos.x += pushX; cpuPos.y += pushY;
+
+            // Elastic bounce impulse transfer
+            let tempVx = playerPos.vx; let tempVy = playerPos.vy;
+            playerPos.vx = -cpuPos.vx * 1.2 * activeConfig.mass;
+            playerPos.vy = -cpuPos.vy * 1.2 * activeConfig.mass;
+            cpuPos.vx = -tempVx * 1.2;
+            cpuPos.vy = -tempVy * 1.2;
+
+            // Trigger visual sparks overlay
+            triggerSparksVisual((playerPos.x + cpuPos.x)/2, (playerPos.y + cpuPos.y)/2);
+
+            // Stamina Damage Formula
+            let impactForce = Math.abs(playerPos.vx) + Math.abs(playerPos.vy);
+            playerPos.hp -= (impactForce * 1.2) / activeConfig.mass;
+            cpuPos.hp -= (impactForce * 1.5);
+        }
+
+        // 7. Render Screen Element Node Matrix Updates
+        playerDisk.style.left = `${playerPos.x - diskRadius}px`;
+        playerDisk.style.top = `${playerPos.y - diskRadius}px`;
+        cpuDisk.style.left = `${cpuPos.x - diskRadius}px`;
+        cpuDisk.style.top = `${cpuPos.y - diskRadius}px`;
+
+        hpBarPlayer.style.width = `${Math.max(0, playerPos.hp)}%`;
+        hpBarCpu.style.width = `${Math.max(0, cpuPos.hp)}%`;
+
+        // 8. Win/Loss Lifecycle Determination
+        if (playerPos.hp <= 0 || cpuPos.hp <= 0) {
+            handleBattleResolution(playerPos.hp > cpuPos.hp);
+        }
+    }
+
+    function triggerSparksVisual(x, y) {
+        sparkNode.style.left = `${x}px`;
+        sparkNode.style.top = `${y}px`;
+        sparkNode.style.display = 'block';
+        setTimeout(() => { sparkNode.style.display = 'none'; }, 150);
+    }
+
+    function handleBattleResolution(playerWon) {
+        clearInterval(battleInterval);
+        if (playerWon) {
+            alert("VICTORY! You knocked out the enemy blade!");
+            gameState.xp += 40;
+            if (gameState.xp >= 100) {
+                gameState.level += 1;
+                gameState.xp = 0;
+                alert(`LEVEL UP! You are now Level ${gameState.level}! Check your garage for newly unlocked blades.`);
+            }
+        } else {
+            alert("BURST FINISH! Your blade ran out of stamina. Try matching keys faster!");
+        }
+        abortBattleSequence();
+    }
+
+    // Bootstrap Initialize
+    buildGarageInventoryDeck();
+</script>
+</body>
+</html>
